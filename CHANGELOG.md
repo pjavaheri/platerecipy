@@ -4,6 +4,9 @@ Summary of key changes from the backend to the user interface.
 
 ## Version 2.x
 
+### Version 2.3.1
+* Minor bug fix
+
 ### Version 2.3.0
 * Adding the option to use a binary mask to speed up CustomGrid surface extract (important for batch processing of model output)
 * Precomputing lat-lon values for spherical CustomGrid for the end user

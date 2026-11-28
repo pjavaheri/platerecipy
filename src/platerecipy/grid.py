@@ -367,7 +367,7 @@ class CustomGrid(Grid):
                 ctypes.c_double(self._r)
             )
 
-            self._thetas = np.arccos(self._zs/self._rs)
+            self._thetas = np.arccos(self._zs/self._r)
             self._phis   = np.arctan2(self._ys, self._xs)
         else:
             log.debug("Calling set_spherical_edge_length from C")
