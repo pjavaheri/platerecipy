@@ -266,6 +266,7 @@ class CustomGrid(Grid):
         self,
         surface_vtu_adr: str | Path,
         extract_spherical_surface = False,
+        surface_mask = None,
     ):
         log.debug('Generating a CustomGrid from input ...')
         Grid.__init__(self)
@@ -274,10 +275,24 @@ class CustomGrid(Grid):
         if not vtu_path.is_file():
             raise FileNotFoundError(f'{vtu_path} not found.')
         
+        self._surface_mask = None
         if extract_spherical_surface:
             # the input vtu file contains the entire volume
             log.warning('Automatically extracting the outer surface of the spherical shell ...')
             whole_sph_mesh = pv.read(vtu_path)
+            
+            if surface_mask is not None:
+                log.warning('... using a binary mask to extract the outer surface of the spherical shell')
+                self._surface_mask = surface_mask
+                whole_sph_mesh["surface_mask"] = surface_mask.ravel()
+                whole_sph_mesh = whole_sph_mesh.threshold(
+                    [1, 1],
+                    scalars="surface_mask"
+                )
+                whole_sph_mesh.point_data.remove("surface_mask")
+            else:
+                whole_sph_mesh["mesh_point_IDs"] = np.arange(whole_sph_mesh.number_of_points)
+            
             surface_extract = whole_sph_mesh.extract_surface(algorithm=None)
             connectivity  = surface_extract.connectivity()
             region_IDs = np.unique(connectivity["RegionId"])
@@ -294,6 +309,14 @@ class CustomGrid(Grid):
                     # found a surface that wraps the previous stored region
                     radius = region_radius
                     mesh = region
+
+            if surface_mask is None:
+                self._surface_mask = np.isin(whole_sph_mesh["mesh_point_IDs"], mesh["mesh_point_IDs"])
+                mesh.point_data.remove("mesh_point_IDs")
+
+            mesh.point_data.remove("RegionId")
+            mesh.cell_data.remove("RegionId")
+            
             self.is_planar = False
             log.warning('... spherical surface extracted.')
         else:
@@ -343,6 +366,9 @@ class CustomGrid(Grid):
                 self._zs.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
                 ctypes.c_double(self._r)
             )
+
+            self._thetas = np.arccos(self._zs/self._rs)
+            self._phis   = np.arctan2(self._ys, self._xs)
         else:
             log.debug("Calling set_spherical_edge_length from C")
             platerecipy_clib_grid.set_spherical_edge_length(
@@ -352,8 +378,26 @@ class CustomGrid(Grid):
                 self._zs.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
                 ctypes.c_double(self._r)
             )
+            self._thetas = None
+            self._phis   = None
 
         log.debug('... grid created.')
+    
+
+    @property
+    def surface_mask(self):
+        '''Boolean mask for the surface of the spherical volume, otherwise None'''
+        return self._surface_mask.copy() if self._surface_mask is not None else None
+    
+    @property
+    def thetas(self):
+        '''Array of spherical colatitude coordinates [0, pi], if applicable (otherwise None)'''
+        return self._thetas
+    
+    @property
+    def phis(self):
+        '''Array of spherical azimuthal coordinates [-pi, pi], if applicable (otherwise None)'''
+        return self._phis
 
 
 
