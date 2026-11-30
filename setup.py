@@ -85,7 +85,7 @@ with open(
 
 setup(
     name                            = 'platerecipy',
-    version                         = '2.3.1',
+    version                         = '2.3.2',
     description                     = 'PLATE RECognition In PYthon',
     long_description                = long_description,
     long_description_content_type   = 'text/markdown',

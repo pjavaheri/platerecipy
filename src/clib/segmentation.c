@@ -60,13 +60,13 @@ inline bool approx_equal(double a, double b, double eps) {
 }
 
 int32_t get_ordered_Laplacian_from_map(
-    Map *       map,
-    double *    image,
-    int32_t *   labels,
-    double      beta,
-    int32_t *   rows_ord,
-    int32_t *   columns_ord,
-    double *    values
+    Map * restrict      map,
+    double * restrict   image,
+    int32_t * restrict  labels,
+    double              beta,
+    int32_t * restrict  rows_ord,
+    int32_t * restrict  columns_ord,
+    double * restrict   values
 ) {
     segmentation_h_logger("Entered get_ordered_Laplacian_from_map ...");
     // ~~~~~ assigning ord_idx to nodes ~~~~~
@@ -114,11 +114,11 @@ int32_t get_ordered_Laplacian_from_map(
 
 
 void get_ordered_boundary_matrix_from_map(
-    Map *       map,
-    int32_t *   labels,
-    int32_t     largest_label,
-    int32_t     num_labelled,
-    double *    M
+    Map * restrict      map,
+    int32_t * restrict  labels,
+    int32_t             largest_label,
+    int32_t             num_labelled,
+    double *restrict    M
 ) {
     segmentation_h_logger("Entered get_ordered_boundary_matrix_from_map ...");
     for (int i = 0; i < map->num_nodes; i++) {
@@ -135,14 +135,14 @@ void get_ordered_boundary_matrix_from_map(
 
 
 void get_IDs_and_probs_from_X_and_map(
-    Map *       map,
-    double *    X,
-    int32_t     X_i_max,
-    int32_t     X_j_max,
-    int32_t *   labels,
-    int32_t     num_labelled,
-    int32_t *   IDs,
-    double *    probs
+    Map * restrict      map,
+    double * restrict   X,
+    int32_t             X_i_max,
+    int32_t             X_j_max,
+    int32_t * restrict  labels,
+    int32_t             num_labelled,
+    int32_t * restrict  IDs,
+    double * restrict   probs
 ) {
     for (int i = 0; i < map->num_nodes; i++) {
         const int npy_idx = map->nodes[i].npy_idx;

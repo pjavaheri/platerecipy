@@ -62,9 +62,9 @@ const double BIG    = 1e6;
  * @warning labels will be overwritten.
  */
 CLIB_EXPORT void label_markers_from_map(
-    Map *       map,
-    bool *      markers,
-    int32_t *   labels
+    Map * restrict      map,
+    bool * restrict     markers,
+    int32_t * restrict  labels
 );
 
 
@@ -87,15 +87,15 @@ CLIB_EXPORT void label_markers_from_map(
  * @param arr_out for the output transformed boolean array
  */
 CLIB_EXPORT void inverted_fused_distance_threshold_transform_on_map(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    bool *      arr,
-    double      R,
-    double      threshold,
-    bool *      arr_out,
-    int32_t     num_threads
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    bool * restrict     arr,
+    double              R,
+    double              threshold,
+    bool * restrict     arr_out,
+    int32_t             num_threads
 );
 
 #endif

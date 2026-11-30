@@ -34,20 +34,13 @@ CLIB_EXPORT void set_grid_h_logger(grid_h_log_func func);
 
 // ~~~~~~~~~~~~~~~ Grid type identifiers ~~~~~~~~~~~~~~~
 
-// Custom/unknown flat grid
-const int32_t GTYPE_CUSTOM_PLANAR        = -2;
-
-// Custom/unknown spherical grid
-const int32_t GTYPE_CUSTOM               = -1;
-
-// Flat rectilinear grid
-const int32_t GTYPE_PLANAR               = 0;
-
-// Partial rectilinear spherical grid
-const int32_t GTYPE_PARTIAL_SPHERICAL    = 1;
-
-// Spherical grid (with wraparound and polar nodes)
-const int32_t GTYPE_SPHERICAL            = 2;
+enum GridType {
+    GTYPE_CUSTOM_PLANAR        = -2,    // Custom/unknown flat grid
+    GTYPE_CUSTOM               = -1,    // Custom/unknown spherical grid
+    GTYPE_PLANAR               =  0,    // Flat rectilinear grid
+    GTYPE_PARTIAL_SPHERICAL    =  1,    // Partial rectilinear spherical grid
+    GTYPE_SPHERICAL            =  2     // Spherical grid (with wraparound and polar nodes)
+};
 
 // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -118,8 +111,8 @@ CLIB_EXPORT int32_t get_neigh_at(
  * @param npy_idxs a pointer to an array of indicies
  */
 CLIB_EXPORT void set_npy_idx(
-    Map *       map,
-    int32_t *   npy_idxs
+    Map * restrict      map,
+    int32_t * restrict  npy_idxs
 ); 
 
 
@@ -192,11 +185,11 @@ CLIB_EXPORT Map * alloc_sph_map(
  * @param R the radius of the sphere
  */
 CLIB_EXPORT void set_cartesian_edge_length(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    double      R
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    double              R
 );
 
 
@@ -211,11 +204,11 @@ CLIB_EXPORT void set_cartesian_edge_length(
  * @param R the radius of the sphere
  */
 CLIB_EXPORT void set_spherical_edge_length(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    double      R
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    double              R
 );
 
 
@@ -242,8 +235,8 @@ CLIB_EXPORT void free_map(
  * @warning cells must be alreay allocated and will be overwritten
  */
 CLIB_EXPORT void gen_cells_from_map(
-    Map *       map,
-    int32_t *   cells
+    Map * restrict      map,
+    int32_t * restrict  cells
 );
 
 

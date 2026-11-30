@@ -122,8 +122,8 @@ int32_t get_neigh_at(
 
 
 void set_npy_idx(
-    Map *       map,
-    int32_t *   npy_idxs
+    Map * restrict      map,
+    int32_t * restrict  npy_idxs
 ) {
     for (int i = 0; i < map->num_nodes; i++) {
         map->nodes[i].npy_idx = npy_idxs[i];
@@ -589,11 +589,11 @@ Map * alloc_sph_map(
 
 
 void set_cartesian_edge_length(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    double      R
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    double              R
 ) {
     const double one_R = 1./R;
 
@@ -613,11 +613,11 @@ void set_cartesian_edge_length(
 
 
 void set_spherical_edge_length(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    double      R
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    double              R
 ) {
     const double one_R2 = 1./(R*R);
 
@@ -650,8 +650,8 @@ void free_map(Map * map) {
 
 
 void gen_cells_from_map(
-    Map *       map,
-    int32_t *   cells
+    Map * restrict      map,
+    int32_t * restrict  cells
 ) {
     if (grid_h_logger) grid_h_logger("Generating cells from map ...");
 

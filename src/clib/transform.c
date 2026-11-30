@@ -42,7 +42,12 @@ int add_if_not_stored(int * array, int current_size, int item) {
     return current_size;
 }
 
-bool is_false_border_node(Map * map, int idx, bool * markers, bool safe_mode) {
+bool is_false_border_node(
+    Map * restrict  map, 
+    int             idx, 
+    bool * restrict markers, 
+    bool safe_mode
+) {
     if (markers[map->nodes[idx].npy_idx]) {
         // discarding the node if True
         return false;
@@ -80,9 +85,9 @@ bool is_false_border_node(Map * map, int idx, bool * markers, bool safe_mode) {
 // ~~~~~~~~~~~~~~~~ Exposed functions ~~~~~~~~~~~~~~~~~
 
 void label_markers_from_map(
-    Map *       map,
-    bool *      markers,
-    int32_t *   labels
+    Map * restrict      map,
+    bool * restrict     markers,
+    int32_t * restrict  labels
 ) {
     if (transform_h_logger) transform_h_logger("Assigning integer labels to connected patches ...");
 
@@ -187,15 +192,15 @@ void * inverted_fused_distance_threshold_transform_on_map_func (
 }
 
 void inverted_fused_distance_threshold_transform_on_map(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    bool *      arr,
-    double      R,
-    double      threshold,
-    bool *      arr_out,
-    int32_t     num_threads
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    bool * restrict     arr,
+    double              R,
+    double              threshold,
+    bool * restrict     arr_out,
+    int32_t             num_threads
 ) {
     if (transform_h_logger) transform_h_logger("Performing an inverted fused distace transfrom ...");
     /**
@@ -272,15 +277,15 @@ void inverted_fused_distance_threshold_transform_on_map(
 #else
 
 void inverted_fused_distance_threshold_transform_on_map(
-    Map *       map,
-    double *    xs,
-    double *    ys,
-    double *    zs,
-    bool *      arr,
-    double      R,
-    double      threshold,
-    bool *      arr_out,
-    int32_t     num_threads
+    Map * restrict      map,
+    double * restrict   xs,
+    double * restrict   ys,
+    double * restrict   zs,
+    bool * restrict     arr,
+    double              R,
+    double              threshold,
+    bool * restrict     arr_out,
+    int32_t             num_threads
 ) {
     if (transform_h_logger) transform_h_logger("Performing an inverted fused distace transfrom ...");
     /**

@@ -62,13 +62,13 @@ const double BIG    = 1e6;
  * @warning arrays `rows_ord`, `columns_ord`, and `values` will be updated.
  */
 CLIB_EXPORT int32_t get_ordered_Laplacian_from_map(
-    Map *       map,
-    double *    image,
-    int32_t *   labels,
-    double      beta,
-    int32_t *   rows_ord,
-    int32_t *   columns_ord,
-    double *    values
+    Map * restrict      map,
+    double * restrict   image,
+    int32_t * restrict  labels,
+    double              beta,
+    int32_t * restrict  rows_ord,
+    int32_t * restrict  columns_ord,
+    double * restrict   values
 );
 
 
@@ -83,11 +83,11 @@ CLIB_EXPORT int32_t get_ordered_Laplacian_from_map(
  * @param M the matrix applying unit test potentials
  */
 CLIB_EXPORT void get_ordered_boundary_matrix_from_map(
-    Map *       map,
-    int32_t *   labels,
-    int32_t     largest_label,
-    int32_t     num_labelled,
-    double *    M
+    Map * restrict      map,
+    int32_t * restrict  labels,
+    int32_t             largest_label,
+    int32_t             num_labelled,
+    double * restrict   M
 );
 
 
@@ -105,14 +105,14 @@ CLIB_EXPORT void get_ordered_boundary_matrix_from_map(
  * @param probs array of probabilities 
  */
 CLIB_EXPORT void get_IDs_and_probs_from_X_and_map(
-    Map *       map,
-    double *    X,
-    int32_t     X_i_max,
-    int32_t     X_j_max,
-    int32_t *   labels,
-    int32_t     num_labelled,
-    int32_t *   IDs,
-    double *    probs
+    Map * restrict      map,
+    double * restrict   X,
+    int32_t             X_i_max,
+    int32_t             X_j_max,
+    int32_t * restrict  labels,
+    int32_t             num_labelled,
+    int32_t * restrict  IDs,
+    double * restrict   probs
 );
 
 
