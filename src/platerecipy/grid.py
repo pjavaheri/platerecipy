@@ -47,7 +47,7 @@ platerecipy_clib_grid = ctypes.CDLL(shared_object_path)
 # ~~~~~~~~~~~~~~~ Grid type identifiers ~~~~~~~~~~~~~~~
 
 # Custom/unknown flat grid
-GTYPE_CUSTOM_PLANAR        = -1
+GTYPE_CUSTOM_PLANAR        = -2
 
 # Custom/unknown spherical grid
 GTYPE_CUSTOM               = -1
@@ -199,6 +199,8 @@ class Grid(object):
         self._xs    = None
         self._ys    = None
         self._zs    = None
+
+        self._is_planar = False
         
         self._finalizer = weakref.finalize(
             self,
@@ -243,6 +245,11 @@ class Grid(object):
     def zs(self):
         '''2D mesh grid of Cartesian z coordinates'''
         return self._zs
+    
+    @property
+    def is_planar(self):
+        '''Whether the grid is planar'''
+        return self._is_planar
 
     # deconstructor functions:
     @staticmethod
@@ -317,15 +324,14 @@ class CustomGrid(Grid):
             mesh.point_data.remove("RegionId")
             mesh.cell_data.remove("RegionId")
             
-            self.is_planar = False
             log.warning('... spherical surface extracted.')
         else:
             mesh: pv.UnstructuredGrid = pv.read(vtu_path)
             # assuming the surface is centred:
             # checking to see if planar
             distances_from_origin = np.linalg.norm(mesh.points, axis=1)
-            self.is_planar = distances_from_origin.std()/distances_from_origin.mean() > 1e-6
-            log.warning(f'... the surface is found to be {"planar" if self.is_planar else "spherical"}')
+            self._is_planar = distances_from_origin.std()/distances_from_origin.mean() > 1e-6
+            log.warning(f'... the surface is found to be {"planar" if self._is_planar else "spherical"}')
 
 
         self._mesh = mesh
@@ -336,7 +342,7 @@ class CustomGrid(Grid):
             ctypes.c_int32(mesh.number_of_points),
             all_cells.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
             ctypes.c_int32(mesh.cells.size),
-            GTYPE_CUSTOM_PLANAR if self.is_planar else GTYPE_CUSTOM
+            GTYPE_CUSTOM_PLANAR if self._is_planar else GTYPE_CUSTOM
         )
 
         self._xs = mesh.points[:, 0].astype(_FLOAT)
@@ -357,7 +363,7 @@ class CustomGrid(Grid):
             npy_idxs.ctypes.data_as(ctypes.POINTER(ctypes.c_int32))
         )
 
-        if self.is_planar:
+        if self._is_planar:
             log.debug("Calling set_cartesian_edge_length from C")
             platerecipy_clib_grid.set_cartesian_edge_length(
                 self._map,
@@ -367,8 +373,9 @@ class CustomGrid(Grid):
                 ctypes.c_double(self._r)
             )
 
-            self._thetas = np.arccos(self._zs/self._r)
-            self._phis   = np.arctan2(self._ys, self._xs)
+            self._thetas = None
+            self._phis   = None
+            
         else:
             log.debug("Calling set_spherical_edge_length from C")
             platerecipy_clib_grid.set_spherical_edge_length(
@@ -378,8 +385,9 @@ class CustomGrid(Grid):
                 self._zs.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
                 ctypes.c_double(self._r)
             )
-            self._thetas = None
-            self._phis   = None
+            
+            self._thetas = np.arccos(self._zs/self._r)
+            self._phis   = np.arctan2(self._ys, self._xs)
 
         log.debug('... grid created.')
     
@@ -451,6 +459,7 @@ class PlanarGrid(Grid):
 
         Grid.__init__(self)
         self._r = None 
+        self._is_planar = True
         ## the order is x and y
 
         self.original_xs = original_xs.astype(dtype=_FLOAT, order='C', copy=False)

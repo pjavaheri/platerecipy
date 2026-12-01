@@ -4,6 +4,9 @@ Summary of key changes from the backend to the user interface.
 
 ## Version 2.x
 
+### Version 2.3.3
+* Allowing for spherical CustomGrid and PartialSpherical grids to also be plotted as Mollweide projections
+
 ### Version 2.3.2
 * Some minor backend optimzations
 

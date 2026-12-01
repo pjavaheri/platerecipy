@@ -29,6 +29,115 @@ import numpy as np
 
 import pyvista as pv
 
+
+from scipy.spatial import cKDTree
+
+def _gen_grid_for_plots(model : PlateModel):
+    log.info("Interpolating field values for plotting purposes ...")
+    grid            = model.grid
+    
+    k = 6
+    #eps = 1e-6
+    near_thresh = 1e-8 * grid.r / np.sqrt(grid.xs.size)
+
+    plate_IDs       = model.plate_IDs.ravel()
+    ID_probs        = model.ID_probs.ravel()
+    stacked_field   = model.stacked_field.ravel()
+
+    plot_thetas, plot_phis = np.meshgrid(
+        np.linspace(grid.thetas.min(), grid.thetas.max(), int(np.sqrt(grid.thetas.size/2))),
+        np.linspace(grid.phis.min(), grid.phis.max(), int(np.sqrt(2*grid.phis.size))),
+        indexing='ij'
+    )
+
+    plot_xs = grid.r*np.sin(plot_thetas)*np.cos(plot_phis)
+    plot_ys = grid.r*np.sin(plot_thetas)*np.sin(plot_phis)
+    plot_zs = grid.r*np.cos(plot_thetas)
+
+    grid_cart_mat = np.vstack([
+        grid.xs.ravel(), 
+        grid.ys.ravel(), 
+        grid.zs.ravel(),
+    ]).T
+
+    cart_mat = np.vstack([
+        plot_xs.ravel(), 
+        plot_ys.ravel(), 
+        plot_zs.ravel(),
+    ]).T
+
+    grid_kdtree = cKDTree(grid_cart_mat)
+    grid_neigh_dists, grid_neighs = grid_kdtree.query(cart_mat, k=k)
+
+    neigh_vals_plate_IDs        = plate_IDs[grid_neighs]
+    neigh_vals_ID_probs         = ID_probs[grid_neighs]
+    neigh_vals_stacked_field    = stacked_field[grid_neighs]
+
+    neighs = grid_cart_mat[grid_neighs]
+
+    # no LSQ required for integer values
+    plot_plate_IDs =  neigh_vals_plate_IDs[:, 0]
+    
+    # generating the tangent space
+    theta_hats = np.vstack([
+        np.cos(plot_thetas.ravel())*np.cos(plot_phis.ravel()),
+        np.cos(plot_thetas.ravel())*np.sin(plot_phis.ravel()),
+        -np.sin(plot_thetas.ravel())
+    ]).T
+    phi_hats = np.vstack([
+        -np.sin(plot_phis.ravel()),
+        np.cos(plot_phis.ravel()),
+        np.zeros_like(plot_thetas.ravel())
+    ]).T
+
+    ps = np.array([
+        neighs[:, i, :] - cart_mat[:, :] \
+            for i in range(k)
+    ])
+    xs = np.array([np.vecdot(ps[i], theta_hats, axis=1) for i in range(k)])
+    ys = np.array([np.vecdot(ps[i], phi_hats, axis=1) for i in range(k)])
+    G = np.array([
+        [np.ones_like(xs[i]), xs[i], ys[i]] for i in range(k)
+    ])
+    G = np.transpose(G, [2, 0, 1])
+    GT = np.transpose(G, [0, 2, 1])
+    GTG = GT@G
+    #frob_norm_GTG = np.linalg.norm(GTG, ord='fro', axis=(1, 2))
+    #GTG_scale = frob_norm_GTG / np.sqrt(GTG.size)
+    #GTG[:, 0, 0] += eps*GTG_scale
+    #GTG[:, 1, 1] += eps*GTG_scale
+    #GTG[:, 2, 2] += eps*GTG_scale
+
+    fs = [neigh_vals_ID_probs[:, i] for i in range(k)]
+    B = np.vstack([fs[i] for i in range(k)])
+    B = np.transpose(B, [1, 0])
+    B = B.reshape((B.shape[0], B.shape[1], 1))
+    plot_ID_probs = (np.linalg.solve(GTG, GT@B)[:, 0]).ravel()
+    plot_ID_probs[
+        grid_neigh_dists[:, 0]/grid.r < near_thresh
+    ] = fs[0][
+        grid_neigh_dists[:, 0]/grid.r < near_thresh
+    ]
+
+    fs = [neigh_vals_stacked_field[:, i] for i in range(k)]
+    B = np.vstack([fs[i] for i in range(k)])
+    B = np.transpose(B, [1, 0])
+    B = B.reshape((B.shape[0], B.shape[1], 1))
+    plot_stacked_field = (np.linalg.solve(GTG, GT@B)[:, 0]).ravel()
+    plot_stacked_field[
+        grid_neigh_dists[:, 0]/grid.r < near_thresh
+    ] = fs[0][
+        grid_neigh_dists[:, 0]/grid.r < near_thresh
+    ]
+    
+    log.info("... done.")
+    return plot_thetas, \
+            plot_phis, \
+            plot_stacked_field.reshape(plot_thetas.shape), \
+            plot_plate_IDs.reshape(plot_thetas.shape), \
+            plot_ID_probs.reshape(plot_thetas.shape)
+
+
 def save_as_vtu(
     model               : PlateModel,
     other_fields        = None,
@@ -59,6 +168,7 @@ def save_as_vtu(
     model.grid._mesh['markers']         = model.markers[mask]
     model.grid._mesh.set_active_scalars('plate_IDs')
     model.grid._mesh.save(filename)
+
 
 def save_as_mat(
     model               : PlateModel,
@@ -199,8 +309,17 @@ def save_mollweide_projection(
         Output filename.
     """
     
-    if not isinstance(model.grid, SphericalGrid):
-        raise ValueError('Bad input. A regular spherical grid is required for generating a mollweide projection.')
+    if model.grid.is_planar:
+        raise ValueError('Bad input. Cannot generate a mollweide projection for a planar grid.')
+    
+    if isinstance(model.grid, CustomGrid):
+        thetas, phis, stacked_field, plate_IDs, ID_probs = _gen_grid_for_plots(model)
+    else:
+        thetas          = model.grid.thetas
+        phis            = model.grid.phis
+        stacked_field   = model.stacked_field
+        plate_IDs       = model.plate_IDs
+        ID_probs        = model.ID_probs
 
     with plt.rc_context({
         'mathtext.fontset'  : 'stix', 
@@ -214,7 +333,7 @@ def save_mollweide_projection(
         # ~~~~~~~~~ for the stacked field ~~~~~~~~~
         ax = axes[0]
         pc = ax.pcolormesh(
-            model.grid.phis, np.pi/2 - model.grid.thetas, model.stacked_field, shading='nearest'
+            phis, np.pi/2 - thetas, stacked_field, shading='nearest', vmin=0, vmax=1 
         )
         cb = fig.colorbar(pc, ax=ax, orientation="vertical", shrink=0.5)
         cb.set_label("Stacked field")
@@ -224,28 +343,28 @@ def save_mollweide_projection(
 
         # ~~~~~~~~ for the plate IDs ~~~~~~~~~
         ax = axes[1]
-        bounds = np.linspace(0.5, model.plate_IDs.max()+0.5, model.plate_IDs.max()+1)
+        bounds = np.linspace(0.5, plate_IDs.max()+0.5, plate_IDs.max()+1)
         norm = mpl.colors.BoundaryNorm(boundaries=bounds, ncolors=256)
         pc = ax.pcolormesh(
-            model.grid.phis, np.pi/2 - model.grid.thetas, model.plate_IDs, shading='nearest',
+            phis, np.pi/2 - thetas, plate_IDs, shading='nearest',
             cmap='jet', norm=norm
         )
 
-        if model.plate_IDs.min() == 0:
+        if plate_IDs.min() == 0:
             # non-conforming regions were identified
             # they will be plotted in black shade
-            temp = model.plate_IDs.copy().astype(float)
-            temp[model.plate_IDs > 0] = float('NaN')
+            temp = plate_IDs.copy().astype(float)
+            temp[plate_IDs > 0] = float('NaN')
             ax.pcolormesh(
-                model.grid.phis, np.pi/2 - model.grid.thetas, temp, shading='nearest',
+                phis, np.pi/2 - thetas, temp, shading='nearest',
                 cmap='Grays', vmin=-1, vmax=0
             )
         
         cb = fig.colorbar(pc, ax=ax, orientation="vertical", shrink=0.5)
         cb.set_label("Plate ID")
         cb.ax.set_yticks(
-            [1, model.plate_IDs.max()], 
-            [1, model.plate_IDs.max()]
+            [1, plate_IDs.max()], 
+            [1, plate_IDs.max()]
         )
         ax.set_yticks([-np.pi*5/12, -np.pi/3, -np.pi/4, -np.pi/6, -np.pi/12, 0, np.pi/12, np.pi/6, np.pi/4, np.pi/3, np.pi*5/12])
         ax.set_xticks([-np.pi*5/6,-np.pi/2, -np.pi/4, 0, np.pi/4, np.pi/2, np.pi*5/6])
@@ -254,7 +373,7 @@ def save_mollweide_projection(
         # ~~~~~~~~ for ID probs ~~~~~~~~~~~
         ax = axes[2]
         pc = ax.pcolormesh(
-            model.grid.phis, np.pi/2 - model.grid.thetas, model.ID_probs, shading='nearest', 
+            phis, np.pi/2 - thetas, ID_probs, shading='nearest', 
             cmap='coolwarm', vmin=0, vmax=1 
         )
         cb = fig.colorbar(pc, ax=ax, orientation="vertical", shrink=0.5)
